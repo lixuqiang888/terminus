@@ -39,8 +39,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/package/Payload"
           cp -R "$app" "$RUNNER_TEMP/package/Payload/"
           cd "$RUNNER_TEMP/package"
-          ditto -c -k --sequesterRsrc Payload "$RUNNER_TEMP/Terminus-target-check-unsigned.ipa"
+          ditto -c -k --sequesterRsrc --keepParent Payload "$RUNNER_TEMP/Terminus-target-check-unsigned.ipa"
           unzip -t "$RUNNER_TEMP/Terminus-target-check-unsigned.ipa" >/dev/null
+          unzip -Z1 "$RUNNER_TEMP/Terminus-target-check-unsigned.ipa" |
+            grep -Fx 'Payload/TerminusTargetCheck.app/TerminusTargetCheck'
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
