@@ -1,4 +1,4 @@
-name: Build iOS IPA
+name: Build Target Check IPA
 
 on:
   push:
@@ -16,26 +16,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build unsigned device app
+      - name: Build unsigned target-check app
         run: |
-          xcodebuild \
-            -project Terminus.xcodeproj \
-            -target Terminus \
-            -configuration Release \
-            -sdk iphoneos \
-            IPHONEOS_DEPLOYMENT_TARGET=26.0 \
-            ARCHS=arm64 \
-            ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            'CODE_SIGN_IDENTITY=' \
-            "CONFIGURATION_BUILD_DIR=$RUNNER_TEMP/products" \
-            build
+          sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          app="$RUNNER_TEMP/products/TerminusTargetCheck.app"
+          mkdir -p "$app"
+          xcrun --sdk iphoneos clang \
+            -target arm64-apple-ios26.0 \
+            -isysroot "$sdk" \
+            -fobjc-arc -fmodules -O2 \
+            -I sources/krw \
+            target-check/main.m sources/krw/target_profile.m \
+            -framework Foundation -framework UIKit \
+            -o "$app/TerminusTargetCheck"
+          cp target-check/Info.plist "$app/Info.plist"
+          plutil -lint "$app/Info.plist"
 
       - name: Package IPA
         run: |
-          app="$RUNNER_TEMP/products/Terminus.app"
-          test -f "$app/Terminus"
+          app="$RUNNER_TEMP/products/TerminusTargetCheck.app"
+          test -f "$app/TerminusTargetCheck"
           mkdir -p "$RUNNER_TEMP/package/Payload"
           cp -R "$app" "$RUNNER_TEMP/package/Payload/"
           cd "$RUNNER_TEMP/package"

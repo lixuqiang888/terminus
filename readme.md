@@ -43,6 +43,13 @@ performing kernel I/O. For an iPhone 15 Pro Max (`iPhone16,2`) on iOS 27.3.1,
 `NO PROFILE` is the expected result with the current profile table. This
 check does not establish whether either OS vulnerability is fixed.
 
+The `Build Target Check IPA` workflow packages a separate, unsigned iOS app
+from [target-check](target-check/). It compiles the same `target_profile.m`
+table but contains no kernel I/O implementation. This small app can be built
+with the iOS 26 SDK and run on iOS 27.3.1 when an Xcode 27 runner is
+unavailable. The resulting IPA must be signed by the user's installation
+tool before it can be installed on a stock device.
+
 The `iPhone19,2` / `24A446` profile is runtime-validated on iPhone 18 Pro. Its
 `arm64e.x1` kernel layout, H18 carrier planes, scratch window, standard kernel
 I/O proof and acknowledged bulk session were all verified on the exact build.
