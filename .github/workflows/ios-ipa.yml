@@ -1,0 +1,50 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches:
+      - ios-27-3-1-target-check
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build unsigned device app
+        run: |
+          xcodebuild \
+            -project Terminus.xcodeproj \
+            -target Terminus \
+            -configuration Release \
+            -sdk iphoneos \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            'CODE_SIGN_IDENTITY=' \
+            "CONFIGURATION_BUILD_DIR=$RUNNER_TEMP/products" \
+            build
+
+      - name: Package IPA
+        run: |
+          app="$RUNNER_TEMP/products/Terminus.app"
+          test -f "$app/Terminus"
+          mkdir -p "$RUNNER_TEMP/package/Payload"
+          cp -R "$app" "$RUNNER_TEMP/package/Payload/"
+          cd "$RUNNER_TEMP/package"
+          ditto -c -k --sequesterRsrc Payload "$RUNNER_TEMP/Terminus-target-check-unsigned.ipa"
+          unzip -t "$RUNNER_TEMP/Terminus-target-check-unsigned.ipa" >/dev/null
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Terminus-target-check-unsigned
+          path: ${{ runner.temp }}/Terminus-target-check-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7

@@ -36,6 +36,13 @@ precompiled carriers directly, while others require a compiler-created clone.
 Profiles and models are never assumed portable, and unknown combinations fail
 before ANE initialization.
 
+On an unlisted device/build, the app offers `CHECK TARGET` instead of `RUN
+TESTS`. It displays the detected `hw.machine` and `kern.osversion`, then
+confirms that no exact profile matches without initializing the primitive or
+performing kernel I/O. For an iPhone 15 Pro Max (`iPhone16,2`) on iOS 27.3.1,
+`NO PROFILE` is the expected result with the current profile table. This
+check does not establish whether either OS vulnerability is fixed.
+
 The `iPhone19,2` / `24A446` profile is runtime-validated on iPhone 18 Pro. Its
 `arm64e.x1` kernel layout, H18 carrier planes, scratch window, standard kernel
 I/O proof and acknowledged bulk session were all verified on the exact build.

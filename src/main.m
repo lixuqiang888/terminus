@@ -1,4 +1,5 @@
 #import "krw.h"
+#import "target_profile.h"
 
 #import <UIKit/UIKit.h>
 #import <sys/sysctl.h>
@@ -30,9 +31,13 @@ static NSString *SystemValue(const char *name)
 
 - (NSString *)headerText
 {
+    NSString *machine = SystemValue("hw.machine");
+    NSString *build = SystemValue("kern.osversion");
+    BOOL supported = KRWTargetProfileFind(machine, build) != NULL;
     return [NSString stringWithFormat:
-        @"Terminus\n%@ / %@\n\nTap RUN TESTS to initialize and verify kernel I/O.\n",
-        SystemValue("hw.machine"), SystemValue("kern.osversion")];
+        @"Terminus\n%@ / %@\n\n%@\n", machine, build,
+        supported ? @"Tap RUN TESTS to initialize and verify kernel I/O." :
+                    @"Tap CHECK TARGET to verify exact-build support without running kernel I/O."];
 }
 
 - (void)viewDidLoad
@@ -57,7 +62,10 @@ static NSString *SystemValue(const char *name)
     self.runButton.tintColor = UIColor.blackColor;
     self.runButton.titleLabel.font = [UIFont monospacedSystemFontOfSize:14
                                                                weight:UIFontWeightSemibold];
-    [self.runButton setTitle:@"RUN TESTS" forState:UIControlStateNormal];
+    NSString *machine = SystemValue("hw.machine");
+    NSString *build = SystemValue("kern.osversion");
+    [self.runButton setTitle:KRWTargetProfileFind(machine, build) ?
+        @"RUN TESTS" : @"CHECK TARGET" forState:UIControlStateNormal];
     [self.runButton addTarget:self action:@selector(run)
              forControlEvents:UIControlEventTouchUpInside];
 
@@ -155,6 +163,20 @@ static NSString *SystemValue(const char *name)
     self.running = YES;
     self.runButton.enabled = NO;
     self.output.text = self.headerText;
+    NSString *machine = SystemValue("hw.machine");
+    NSString *build = SystemValue("kern.osversion");
+    if (!KRWTargetProfileFind(machine, build)) {
+        [self appendStage:@"TARGET CHECK"];
+        [self append:[NSString stringWithFormat:
+            @"PASS: %@ / %@ has no exact-build profile. Kernel initialization and I/O were not run. This does not test whether the OS bug is fixed.",
+            machine, build]];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.running = NO;
+            [self.runButton setTitle:@"NO PROFILE"
+                             forState:UIControlStateNormal];
+        });
+        return;
+    }
     [self.runButton setTitle:@"INITIALIZING" forState:UIControlStateNormal];
     [self appendStage:@"1/2  Initialize"];
     [self append:@"Resolving KASLR and preparing the kernel primitive."];

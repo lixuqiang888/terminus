@@ -40,6 +40,11 @@ def main() -> None:
     ):
         assert f'"{machine}"' in profiles
         assert f'"{build}"' in profiles
+    assert '"iPhone16,2"' not in profiles
+    lookup = profiles[profiles.index("const KRWTargetProfile *KRWTargetProfileFind("):]
+    assert "[machine isEqualToString:@(profile->machine)] &&" in lookup
+    assert "[build isEqualToString:@(profile->build)]" in lookup
+    assert "return NULL;" in lookup
 
     public = read(KRW / "krw.h")
     private = read(KRW / "krw_internal.h")
@@ -47,7 +52,13 @@ def main() -> None:
     api = read(KRW / "krw_api.m")
     assert "@interface KRWContext" not in public
     assert "@interface KRWContext" in private
-    assert 'setTitle:@"RUN TESTS"' in app
+    assert '@"RUN TESTS" : @"CHECK TARGET"' in app
+    assert "if (!KRWTargetProfileFind(machine, build))" in app
+    assert app.index("if (!KRWTargetProfileFind(machine, build))") < \
+        app.index("int status = krw_init(logger);")
+    assert 'setTitle:@"NO PROFILE"' in app
+    assert "Kernel initialization and I/O were not run." in app
+    assert "This does not test whether the OS bug is fixed." in app
     assert "status = krw_run_probe();" in app
     assert "static int RunProofLocked(void)" in api
     proof_api = api[
@@ -70,6 +81,14 @@ def main() -> None:
     assert "grabkernel.m in Sources" in project
 
     engine = read(KRW / "krw.m")
+    initialize = engine[
+        engine.index("- (BOOL)initializeWithError:(NSError **)error {"):
+        engine.index("- (BOOL)initializeWithError:(NSError **)error {") + 2200
+    ]
+    assert initialize.index("_profile = KRWTargetProfileFind(machine, build);") < \
+        initialize.index("if (![self loadTemplates:error])")
+    assert initialize.index('if (!_profile) {') < \
+        initialize.index("if (![self loadTemplates:error])")
     readme = read(ROOT / "readme.md")
     assert "- (BOOL)prefersBulkProof" in engine
     assert "return UsesH12NativeReadCarrier(_profile);" in engine
