@@ -59,6 +59,35 @@ def main() -> None:
     assert 'setTitle:@"NO PROFILE"' in app
     assert "Kernel initialization and I/O were not run." in app
     assert "This does not test whether the OS bug is fixed." in app
+    check = read(ROOT / "target-check" / "main.m")
+    assert '@"iPhone16,2"' in check
+    assert '@"24C101"' in check
+    assert "Expected: %@ / %@ (%@)" in check
+    assert "krw_init" not in check
+    assert "No kernel initialization or I/O is performed." in check
+    check_plist = read(ROOT / "target-check" / "Info.plist")
+    assert "<string>TerminusTargetCheck</string>" in check_plist
+    assert "<key>UILaunchScreen</key>" in check_plist
+    workflow = read(ROOT / ".github" / "workflows" / "ios-ipa.yml")
+    assert "target-check/main.m sources/krw/target_profile.m" in workflow
+    assert "sources/krw/krw.m" not in workflow
+    assert "target-check/debug.m" in workflow
+    assert "sources/kaslr/kaslr_slide.c" in workflow
+    assert "sources/kaslr/leak.c" in workflow
+    assert "third_party/libgrabkernel2/src/grabkernel.m" in workflow
+    assert "third_party/partial/src/partial.m" in workflow
+    assert "-lcompression -lz" in workflow
+    debug_h = read(ROOT / "target-check" / "debug.h")
+    assert "TerminusDebugLeakProbe" in debug_h
+    assert "TerminusDebugResolveKASLR" in debug_h
+    assert "TerminusDebugFetchKernelcache" in debug_h
+    assert "TerminusDebugInfoLines" in debug_h
+    assert "TerminusDebugLeakProbe(" in check
+    assert "TerminusDebugResolveKASLR(" in check
+    assert "TerminusDebugFetchKernelcache(" in check
+    assert "SHARE LOG" in check
+    assert "<key>UIFileSharingEnabled</key>" in check_plist
+    assert "<key>LSSupportsOpeningDocumentsInPlace</key>" in check_plist
     assert "status = krw_run_probe();" in app
     assert "static int RunProofLocked(void)" in api
     proof_api = api[
