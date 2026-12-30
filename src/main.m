@@ -172,6 +172,7 @@ static NSString *SystemValue(const char *name)
             machine, build]];
         dispatch_async(dispatch_get_main_queue(), ^{
             self.running = NO;
+            self.runButton.enabled = YES;
             [self.runButton setTitle:@"NO PROFILE"
                              forState:UIControlStateNormal];
         });

@@ -26,8 +26,18 @@ jobs:
             -isysroot "$sdk" \
             -fobjc-arc -fmodules -O2 \
             -I sources/krw \
-            target-check/main.m sources/krw/target_profile.m \
+            -I target-check \
+            -I sources/kaslr \
+            -I third_party/libgrabkernel2/include \
+            -I third_party/partial/include \
+            target-check/main.m sources/krw/target_profile.m target-check/debug.m \
+            sources/kaslr/kaslr_slide.c sources/kaslr/leak.c \
+            third_party/libgrabkernel2/src/grabkernel.m \
+            third_party/libgrabkernel2/src/appledb.m \
+            third_party/libgrabkernel2/src/utils.m \
+            third_party/partial/src/partial.m \
             -framework Foundation -framework UIKit \
+            -lcompression -lz \
             -o "$app/TerminusTargetCheck"
           cp target-check/Info.plist "$app/Info.plist"
           plutil -lint "$app/Info.plist"
